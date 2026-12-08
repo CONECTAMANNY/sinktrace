@@ -1,0 +1,17 @@
+{
+  "name": "sinktrace",
+  "version": "0.1.0",
+  "description": "Find paths from client input to dangerous operations in JavaScript and TypeScript, across files, without running the code.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "bin": { "sinktrace": "bin/sinktrace.js" },
+  "files": ["src", "bin", "action.yml", "SKILL.md"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "typescript": "6.0.3" },
+  "keywords": ["security", "sast", "static-analysis", "taint-analysis", "vulnerability-scanner", "javascript", "typescript", "sarif", "github-action", "bug-bounty"],
+  "author": "CONECTAMANNY",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/CONECTAMANNY/sinktrace.git" }
+}

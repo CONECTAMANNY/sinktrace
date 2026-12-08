@@ -1,0 +1,86 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install
+      - run: npm test
+      - run: npm install -g .
+      - run: sinktrace src
+
+  # Known vulnerabilities of deliberately vulnerable apps. Their code is only read.
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: OWASP/NodeGoat
+          ref: c5cb68a7084e4ae7dcc60e6a98768720a81841e8
+          path: targets/nodegoat
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: juice-shop/juice-shop
+          ref: bbcf269708853b5b0456566e66f812e9104117cc
+          path: targets/juice
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install
+      - run: node scripts/benchmark.js targets/nodegoat targets/juice
+
+  # The action as users run it: it must fail on a vulnerable file and write SARIF.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          mkdir sample
+          echo "app.get('/', (req, res) => eval(req.query.x));" > sample/app.js
+      - id: scan
+        uses: ./
+        continue-on-error: true
+        with:
+          path: sample
+      - run: |
+          test "${{ steps.scan.outcome }}" = failure
+          grep -q '"ruleId": "code-injection"' sinktrace.sarif
+
+  # The install command of the README, from GitHub itself.
+  install:
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install -g "github:CONECTAMANNY/sinktrace#${{ github.sha }}"
+      - run: sinktrace --help
+
+  # The published action, exactly as the README tells users to call it.
+  released-action:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: CONECTAMANNY/sinktrace@v1
+        with:
+          path: src

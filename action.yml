@@ -1,0 +1,32 @@
+name: sinktrace
+description: Find paths from client input to dangerous operations in JavaScript and TypeScript
+author: CONECTAMANNY
+branding:
+  icon: shield
+  color: purple
+inputs:
+  path:
+    description: Folder or file to analyze
+    default: .
+  fail-on:
+    description: Fail from this severity (low, medium, high, critical, none)
+    default: high
+  sarif:
+    description: Also write a SARIF file here (empty to skip)
+    default: sinktrace.sarif
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm install --omit=dev --no-audit --no-fund --no-package-lock
+    # Inputs travel as variables, so their content is never run by the shell.
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        SARIF: ${{ inputs.sarif }}
+        CLI: ${{ github.action_path }}/bin/sinktrace.js
+      run: |
+        if [ -n "$SARIF" ]; then node "$CLI" --format sarif --out "$SARIF" --fail-on none -- "$TARGET"; fi
+        node "$CLI" --fail-on "$FAIL_ON" -- "$TARGET"
